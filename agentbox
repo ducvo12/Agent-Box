@@ -12,6 +12,7 @@ Usage: agentbox <command>
 
   up        Create the VM on first run, start it afterwards
   boss      Talk to the Boss (detach with Ctrl-b then d; it keeps running)
+  setup     Connect the Boss to Discord (optional)
   shell     Open a terminal inside the VM
   status    Show whether the VM is running
   stop      Stop the VM
@@ -46,7 +47,7 @@ print_status() {
 
 cmd="${1:-}"
 case "$cmd" in
-  up|boss|shell|status|stop|destroy) require_lima ;;
+  up|boss|setup|shell|status|stop|destroy) require_lima ;;
   "")
     if command -v limactl >/dev/null; then print_status; else echo "Agent Box: Lima not installed yet (run agentbox up)"; fi
     echo
@@ -75,6 +76,21 @@ case "$cmd" in
     limactl shell --workdir / "$NAME" bash /opt/agentbox/guest/scripts/bootstrap.sh
     echo "Agent Box is ready. Talk to the Boss with: agentbox boss" ;;
   boss) require_running; limactl shell --workdir / "$NAME" bash /opt/agentbox/guest/scripts/boss.sh ;;
+  setup)
+    require_running
+    mac_discord=~/.claude/channels/discord
+    if [[ -f $mac_discord/.env ]]; then
+      read -rp "Use the Discord bot already set up on this Mac? [Y/n] " answer
+      if [[ $answer != [nN]* ]]; then
+        files=("$mac_discord/.env")
+        [[ -f $mac_discord/access.json ]] && files+=("$mac_discord/access.json")
+        limactl shell --workdir / "$NAME" bash -c 'mkdir -p ~/.claude/channels/discord'
+        limactl copy "${files[@]}" "$NAME:.claude/channels/discord/"
+        limactl shell --workdir / "$NAME" bash -c 'chmod 600 ~/.claude/channels/discord/.env'
+        echo "Copied. Stop any Discord-connected Claude session on this Mac, or both will answer."
+      fi
+    fi
+    limactl shell --workdir / "$NAME" bash /opt/agentbox/guest/scripts/setup.sh ;;
   shell) require_running; limactl shell --workdir / "$NAME" ;;
   status) print_status ;;
   stop) limactl stop "$NAME" ;;
