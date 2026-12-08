@@ -1,0 +1,11 @@
+# Secrets: tokens and logins live only on the VM's own disk, never in this repo
+.env*
+*.pem
+*.key
+
+# Logs and test output
+*.log
+.qa-artifacts/
+
+# macOS
+.DS_Store
