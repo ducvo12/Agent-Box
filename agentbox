@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# agent-box: control the Agent Box VM from your Mac.
+# agentbox: control the Agent Box VM from your Mac.
 set -euo pipefail
 
-NAME=agent-box
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+NAME=agentbox
+# realpath follows a symlink (e.g. ~/.local/bin/agentbox) back to the repo.
+REPO="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 
 usage() {
   cat <<EOF
-Usage: ./agent-box <command>
+Usage: agentbox <command>
 
   up        Create the VM on first run, start it afterwards
   shell     Open a terminal inside the VM
@@ -45,12 +46,12 @@ case "$cmd" in
         # limactl --set disables env lookups, so the path is quoted into the expression by hand.
         location="${REPO//\\/\\\\}"; location="${location//\"/\\\"}"
         limactl start --tty=false --name="$NAME" \
-          --set ".mounts = [{\"location\": \"$location\", \"mountPoint\": \"/opt/agent-box\", \"writable\": false}]" \
+          --set ".mounts = [{\"location\": \"$location\", \"mountPoint\": \"/opt/agentbox\", \"writable\": false}]" \
           "$REPO/host/lima.yaml" ;;
       *) limactl start --tty=false "$NAME" ;;
     esac ;;
   shell) limactl shell --workdir / "$NAME" ;;
-  status) s="$(status)"; echo "Agent Box: ${s:-not created yet (run ./agent-box up)}" ;;
+  status) s="$(status)"; echo "Agent Box: ${s:-not created yet (run agentbox up)}" ;;
   stop) limactl stop "$NAME" ;;
   destroy)
     read -rp "Delete the Agent Box VM, including your Claude login and everything installed in it? [y/N] " answer
