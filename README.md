@@ -2,7 +2,7 @@
 
 A headless Linux VM on your Mac with a resident "Boss" agent that installs and runs coding harnesses for you, isolated from the rest of your machine.
 
-> **Status:** early work in progress. `up`, `shell`, `status`, `stop` and `destroy` work; `setup` and `boss` don't exist yet.
+> **Status:** early work in progress. `up`, `boss`, `shell`, `status`, `stop` and `destroy` work; `setup` (Discord) doesn't exist yet. Claude asks you to log in the first time you run `agentbox boss`.
 
 ## How it will work
 

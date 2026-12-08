@@ -11,6 +11,7 @@ usage() {
 Usage: agentbox <command>
 
   up        Create the VM on first run, start it afterwards
+  boss      Talk to the Boss (detach with Ctrl-b then d; it keeps running)
   shell     Open a terminal inside the VM
   status    Show whether the VM is running
   stop      Stop the VM
@@ -31,9 +32,15 @@ require_lima() {
 
 status() { limactl list --format '{{.Status}}' "$NAME" 2>/dev/null || true; }
 
+require_running() {
+  [[ "$(status)" == Running ]] && return
+  echo "Agent Box isn't running. Start it with: agentbox up" >&2
+  exit 1
+}
+
 cmd="${1:-}"
 case "$cmd" in
-  up|shell|status|stop|destroy) require_lima ;;
+  up|boss|shell|status|stop|destroy) require_lima ;;
   *) usage; [[ -z $cmd || $cmd == help || $cmd == -h ]] && exit 0 || exit 1 ;;
 esac
 
@@ -56,8 +63,9 @@ case "$cmd" in
     esac
     # Run here rather than as a Lima provision script, which only logs failures instead of stopping.
     limactl shell --workdir / "$NAME" bash /opt/agentbox/guest/scripts/bootstrap.sh
-    echo "Agent Box is ready. Open it with: agentbox shell" ;;
-  shell) limactl shell --workdir / "$NAME" ;;
+    echo "Agent Box is ready. Talk to the Boss with: agentbox boss" ;;
+  boss) require_running; limactl shell --workdir / "$NAME" bash /opt/agentbox/guest/scripts/boss.sh ;;
+  shell) require_running; limactl shell --workdir / "$NAME" ;;
   status) s="$(status)"; echo "Agent Box: ${s:-not created yet (run agentbox up)}" ;;
   stop) limactl stop "$NAME" ;;
   destroy)
