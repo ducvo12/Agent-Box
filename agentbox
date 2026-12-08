@@ -40,7 +40,7 @@ esac
 case "$cmd" in
   up)
     case "$(status)" in
-      Running) echo "Agent Box is already running."; exit 0 ;;
+      Running) echo "Agent Box is already running." ;;
       "")
         echo "Creating Agent Box (the first run downloads Ubuntu, so it takes a few minutes)..."
         # The mount is added here because only this script knows where the repo was cloned.
@@ -54,6 +54,8 @@ case "$cmd" in
         echo "Starting Agent Box..."
         limactl --log-level=warn start --tty=false "$NAME" ;;
     esac
+    # Run here rather than as a Lima provision script, which only logs failures instead of stopping.
+    limactl shell --workdir / "$NAME" bash /opt/agentbox/guest/scripts/bootstrap.sh
     echo "Agent Box is ready. Open it with: agentbox shell" ;;
   shell) limactl shell --workdir / "$NAME" ;;
   status) s="$(status)"; echo "Agent Box: ${s:-not created yet (run agentbox up)}" ;;
