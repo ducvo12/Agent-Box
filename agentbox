@@ -40,16 +40,21 @@ esac
 case "$cmd" in
   up)
     case "$(status)" in
-      Running) echo "Agent Box is already running." ;;
+      Running) echo "Agent Box is already running."; exit 0 ;;
       "")
+        echo "Creating Agent Box (the first run downloads Ubuntu, so it takes a few minutes)..."
         # The mount is added here because only this script knows where the repo was cloned.
         # limactl --set disables env lookups, so the path is quoted into the expression by hand.
         location="${REPO//\\/\\\\}"; location="${location//\"/\\\"}"
-        limactl start --tty=false --name="$NAME" \
+        # warn level hides Lima's own messages, which tell users to run limactl instead of agentbox.
+        limactl --log-level=warn start --tty=false --name="$NAME" \
           --set ".mounts = [{\"location\": \"$location\", \"mountPoint\": \"/opt/agentbox\", \"writable\": false}]" \
           "$REPO/host/lima.yaml" ;;
-      *) limactl start --tty=false "$NAME" ;;
-    esac ;;
+      *)
+        echo "Starting Agent Box..."
+        limactl --log-level=warn start --tty=false "$NAME" ;;
+    esac
+    echo "Agent Box is ready. Open it with: agentbox shell" ;;
   shell) limactl shell --workdir / "$NAME" ;;
   status) s="$(status)"; echo "Agent Box: ${s:-not created yet (run agentbox up)}" ;;
   stop) limactl stop "$NAME" ;;
