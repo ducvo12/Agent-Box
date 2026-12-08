@@ -38,10 +38,20 @@ require_running() {
   exit 1
 }
 
+print_status() {
+  local s
+  s="$(status)"
+  echo "Agent Box: ${s:-not created yet (run agentbox up)}"
+}
+
 cmd="${1:-}"
 case "$cmd" in
   up|boss|shell|status|stop|destroy) require_lima ;;
-  *) usage; [[ -z $cmd || $cmd == help || $cmd == -h ]] && exit 0 || exit 1 ;;
+  "")
+    if command -v limactl >/dev/null; then print_status; else echo "Agent Box: Lima not installed yet (run agentbox up)"; fi
+    echo
+    usage; exit 0 ;;
+  *) usage; [[ $cmd == help || $cmd == -h ]] && exit 0 || exit 1 ;;
 esac
 
 case "$cmd" in
@@ -66,7 +76,7 @@ case "$cmd" in
     echo "Agent Box is ready. Talk to the Boss with: agentbox boss" ;;
   boss) require_running; limactl shell --workdir / "$NAME" bash /opt/agentbox/guest/scripts/boss.sh ;;
   shell) require_running; limactl shell --workdir / "$NAME" ;;
-  status) s="$(status)"; echo "Agent Box: ${s:-not created yet (run agentbox up)}" ;;
+  status) print_status ;;
   stop) limactl stop "$NAME" ;;
   destroy)
     read -rp "Delete the Agent Box VM, including your Claude login and everything installed in it? [y/N] " answer
