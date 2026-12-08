@@ -1,0 +1,15 @@
+# Agent Box VM. Start it with `./agent-box up`, not limactl directly:
+# the script adds the read-only mount of this repo at /opt/agent-box.
+minimumLimaVersion: 2.0.0
+
+# Ubuntu image only. Lima's usual `_default/mounts` (your whole home folder) is left out on purpose.
+base:
+- template:_images/ubuntu-24.04
+
+cpus: 4
+memory: 6GiB
+
+# Not needed by the Boss; recipes install container tools if a harness wants them.
+containerd:
+  system: false
+  user: false

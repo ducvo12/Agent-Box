@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# agent-box: control the Agent Box VM from your Mac.
+set -euo pipefail
+
+NAME=agent-box
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+
+usage() {
+  cat <<EOF
+Usage: ./agent-box <command>
+
+  up        Create the VM on first run, start it afterwards
+  shell     Open a terminal inside the VM
+  status    Show whether the VM is running
+  stop      Stop the VM
+  destroy   Delete the VM and everything on its disk
+EOF
+}
+
+require_lima() {
+  command -v limactl >/dev/null && return
+  if ! command -v brew >/dev/null; then
+    echo "Agent Box needs Lima. Install Homebrew (https://brew.sh) or Lima (https://lima-vm.io) first." >&2
+    exit 1
+  fi
+  read -rp "Agent Box needs Lima, which isn't installed. Install it with Homebrew now? [y/N] " answer
+  [[ $answer == [yY]* ]] || exit 1
+  brew install lima
+}
+
+status() { limactl list --format '{{.Status}}' "$NAME" 2>/dev/null || true; }
+
+cmd="${1:-}"
+case "$cmd" in
+  up|shell|status|stop|destroy) require_lima ;;
+  *) usage; [[ -z $cmd || $cmd == help || $cmd == -h ]] && exit 0 || exit 1 ;;
+esac
+
+case "$cmd" in
+  up)
+    case "$(status)" in
+      Running) echo "Agent Box is already running." ;;
+      "")
+        # The mount is added here because only this script knows where the repo was cloned.
+        # limactl --set disables env lookups, so the path is quoted into the expression by hand.
+        location="${REPO//\\/\\\\}"; location="${location//\"/\\\"}"
+        limactl start --tty=false --name="$NAME" \
+          --set ".mounts = [{\"location\": \"$location\", \"mountPoint\": \"/opt/agent-box\", \"writable\": false}]" \
+          "$REPO/host/lima.yaml" ;;
+      *) limactl start --tty=false "$NAME" ;;
+    esac ;;
+  shell) limactl shell --workdir / "$NAME" ;;
+  status) s="$(status)"; echo "Agent Box: ${s:-not created yet (run ./agent-box up)}" ;;
+  stop) limactl stop "$NAME" ;;
+  destroy)
+    read -rp "Delete the Agent Box VM, including your Claude login and everything installed in it? [y/N] " answer
+    [[ $answer == [yY]* ]] || exit 1
+    limactl delete --force "$NAME" ;;
+esac
